@@ -1,2 +1,3 @@
+bleach>=6.3,<7
 markdown
 -e .

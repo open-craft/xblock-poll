@@ -53,6 +53,7 @@ setup(
     install_requires=[
         'Django>=5.2,<6',
         'XBlock>=6.1,<7',
+        'bleach>=6.3,<7',
         'markdown>=3.4,<4',
         'webob>=1.8,<2',
     ],

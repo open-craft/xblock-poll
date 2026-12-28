@@ -27,7 +27,6 @@ import json
 import time
 from importlib.resources import files
 
-from markdown import markdown
 from webob import Response
 
 from django import utils
@@ -37,7 +36,7 @@ from xblock.fragment import Fragment
 from xblock.utils.publish_event import PublishEventMixin
 from xblock.utils.resources import ResourceLoader
 from xblock.utils.settings import XBlockWithSettingsMixin, ThemableXBlockMixin
-from .utils import _, DummyTranslationService
+from .utils import _, DummyTranslationService, render_markdown
 
 try:
     # pylint: disable=import-error
@@ -104,13 +103,17 @@ class ResourceMixin(XBlockWithSettingsMixin, ThemableXBlockMixin):
             return content
         return ''
 
-    def create_fragment(self, context, template, css, js, js_init):
+    def create_fragment(self, context, template, css, js, js_init, extra_vendor_js=()):
         frag = Fragment()
         frag.add_content(self.loader.render_django_template(
             template,
             context=context,
             i18n_service=self.i18n_service,
         ))
+        for vendor_path in extra_vendor_js:
+            frag.add_javascript_url(
+                self.runtime.local_resource_url(self, vendor_path)
+            )
         frag.add_javascript_url(
             self.runtime.local_resource_url(self, 'public/js/vendor/handlebars.js')
         )
@@ -324,7 +327,7 @@ class PollBase(XBlock, ResourceMixin, PublishEventMixin):
         Convert all items' labels into markdown.
         """
         return [(key, {
-            'label': markdown(value['label']),
+            'label': render_markdown(value['label']),
             'img': value['img'],
             'img_alt': value.get('img_alt')
         }) for key, value in items]
@@ -701,11 +704,11 @@ class PollBlock(PollBase, CSVExportMixin):
         context.update({
             'choice': choice,
             'answers': self.markdown_items(self.answers),
-            'question': markdown(self.question),
+            'question': render_markdown(self.question),
             'private_results': self.private_results,
             'multiple_choices': self.multiple_choices,
             # Mustache is treating an empty string as true.
-            'feedback': markdown(self.feedback) or False,
+            'feedback': render_markdown(self.feedback) or False,
             'js_template': js_template,
             'any_img': self.any_image(self.answers),
             'display_name': self.display_name,
@@ -771,7 +774,9 @@ class PollBlock(PollBase, CSVExportMixin):
         })
         return self.create_fragment(
             context, "public/html/poll_edit.html",
-            "/public/css/poll_edit.css", "public/js/poll_edit.js", "PollEdit")
+            "/public/css/poll_edit.css", "public/js/poll_edit.js", "PollEdit",
+            extra_vendor_js=('public/js/vendor/purify.min.js',),
+        )
 
     @XBlock.json_handler
     def load_answers(self, data, suffix=''):
@@ -798,10 +803,10 @@ class PollBlock(PollBase, CSVExportMixin):
             detail, total = {}, None
         return {
             'authorized': allowed,
-            'question': markdown(self.question),
+            'question': render_markdown(self.question),
             'tally': detail,
             'total': total,
-            'feedback': markdown(self.feedback),
+            'feedback': render_markdown(self.feedback),
             'plural': bool(total and total > 1),
             'display_name': self.display_name,
             'any_img': self.any_image(self.answers),
@@ -1087,7 +1092,7 @@ class SurveyBlock(PollBase, CSVExportMixin):
             'private_results': self.private_results,
             'any_img': self.any_image(self.questions),
             # Mustache is treating an empty string as true.
-            'feedback': markdown(self.feedback) or False,
+            'feedback': render_markdown(self.feedback) or False,
             'block_name': self.block_name,
             'can_vote': self.can_vote(),
             'submissions_count': self.submissions_count,
@@ -1160,7 +1165,9 @@ class SurveyBlock(PollBase, CSVExportMixin):
         })
         return self.create_fragment(
             context, "public/html/poll_edit.html",
-            "/public/css/poll_edit.css", "public/js/poll_edit.js", "SurveyEdit")
+            "/public/css/poll_edit.css", "public/js/poll_edit.js", "SurveyEdit",
+            extra_vendor_js=('public/js/vendor/purify.min.js',),
+        )
 
     def decrement_tally(self, choices):
         if not choices:
@@ -1346,11 +1353,11 @@ class SurveyBlock(PollBase, CSVExportMixin):
         return {
             'authorized': allowed,
             'answers': [
-                {'key': key, 'label': label} for key, label in self.answers
+                {'key': key, 'label': render_markdown(label)} for key, label in self.answers
             ],
             'tally': detail,
             'total': total,
-            'feedback': markdown(self.feedback),
+            'feedback': render_markdown(self.feedback),
             'plural': bool(total and total > 1),
             'block_name': self.block_name,
             # Hide is shown whenever this user is allowed to see these results.

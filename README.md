@@ -139,8 +139,9 @@ After these fields, there will be a series of line items. Polls will have a set 
 In polls, answers may be given images, while in surveys, questions may be given them.
 See the examples sections to get an idea of how images look and fit into the layout of a poll or survey.
 
-Questions and answers may be enhanced with Markdown and HTML. **This markup is not sanitized, and is treated as trusted
-input by course authors.**
+Questions and answers may be enhanced with Markdown and limited HTML. After Markdown is rendered, output is sanitized
+with a Bleach allow-list before it is emitted into learner HTML, results JSON, and Studio previews. Only allowed tags
+and attributes survive; do not rely on arbitrary HTML for behavior. Course authors are still trusted for content policy.
 
 For example, putting this into a Poll's Answer field:
 

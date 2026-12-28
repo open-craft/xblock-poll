@@ -203,7 +203,11 @@ function PollEditUtil(runtime, element, pollType) {
             data[field].push({'key': name})
         }
         var index = tracker.indexOf(name);
-        data[field][index][key] = scope.value;
+        var value = scope.value;
+        if (key === 'label' && typeof DOMPurify !== 'undefined') {
+            value = DOMPurify.sanitize(value);
+        }
+        data[field][index][key] = value;
         return true
     };
 
@@ -233,9 +237,15 @@ function PollEditUtil(runtime, element, pollType) {
                 self.gather(this, tracker, data, prefix, field)
             });
         }
-        data['display_name'] = $('#poll-display-name', element).val();
-        data['question'] = $('#poll-question-editor', element).val();
-        data['feedback'] = $('#poll-feedback-editor', element).val();
+        if (typeof DOMPurify !== 'undefined') {
+            data['display_name'] = DOMPurify.sanitize($('#poll-display-name', element).val());
+            data['question'] = DOMPurify.sanitize($('#poll-question-editor', element).val());
+            data['feedback'] = DOMPurify.sanitize($('#poll-feedback-editor', element).val());
+        } else {
+            data['display_name'] = $('#poll-display-name', element).val();
+            data['question'] = $('#poll-question-editor', element).val();
+            data['feedback'] = $('#poll-feedback-editor', element).val();
+        }
         data['max_submissions'] = $('#poll-max-submissions', element).val();
         // Convert to boolean for transfer.
         data['private_results'] = $('#poll-private-results', element).prop('checked');

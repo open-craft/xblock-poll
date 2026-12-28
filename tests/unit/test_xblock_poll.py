@@ -63,6 +63,22 @@ class TestPollBlock(unittest.TestCase):
             Mock(usage_id='block-v1:org+course+run+type@poll+block@poll1'),
         )
 
+    def test_get_results_strips_stored_xss(self):
+        self.poll_block.question = '<script>alert("q")</script>'
+        self.poll_block.feedback = '[x](javascript:alert(1))'
+        self.poll_data['answers'] = [
+            ['R', {'label': '<img src=x onerror=alert(1)>', 'img': None}],
+        ]
+        self.poll_block.answers = self.poll_data['answers']
+        self.poll_block.private_results = False
+        self.poll_block.choice = ['R']
+
+        response = self.poll_block.get_results({})
+
+        self.assertNotIn('script', response['question'].lower())
+        self.assertNotIn('javascript:', response['feedback'].lower())
+        self.assertNotIn('onerror', response['tally'][0]['answer'].lower())
+
     def test_student_view_data(self):
         """
         Test the student_view_data results.
